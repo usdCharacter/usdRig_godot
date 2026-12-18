@@ -594,9 +594,21 @@ godot::Variant RigExecBrain::get_out_channel(const godot::String &channel) const
 godot::Variant RigExecBrain::get_slot(const godot::String &name) const {
     if (!_brain) return godot::Variant();
     const brain::Program &program = _brain->GetProgram();
+    // A slot's label is "<Blackboard>.slot:<name>"; the bare slot name
+    // also finds it when only one blackboard has a slot of that name.
+    int64_t bare = -1;
+    int bareCount = 0;
     for (size_t s = 0; s < program.slots.size(); ++s) {
-        if (LabelMatches(program.slots[s].label, name)) return ToVariant(_brain->GetSlot(uint32_t(s)));
+        const std::string &label = program.slots[s].label;
+        if (LabelMatches(label, name)) return ToVariant(_brain->GetSlot(uint32_t(s)));
+        const size_t at = label.rfind(".slot:");
+        if (at != std::string::npos &&
+            godot::String::utf8(label.c_str() + at + 6) == name) {
+            bare = int64_t(s);
+            ++bareCount;
+        }
     }
+    if (bareCount == 1) return ToVariant(_brain->GetSlot(uint32_t(bare)));
     return godot::Variant();
 }
 

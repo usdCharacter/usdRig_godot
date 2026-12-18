@@ -93,8 +93,28 @@ func _physics_process(delta: float) -> void:
 	brain.advance(delta)
 	_draw_bones()
 	_update_hud()
-	camera.position = camera.position.lerp(villager.position + Vector3(0, 7.5, 9.5), 2.0 * delta)
-	camera.look_at(villager.position + Vector3(0, 1.0, 0))
+	_follow(delta)
+
+# The camera stands on the side of the villager away from the nearest
+# building, so no building comes between them.
+var _away := Vector3(0, 0, 1)
+
+func _follow(delta: float) -> void:
+	var nearest := Vector3.ZERO
+	var best := INF
+	for tag in PLACES:
+		var at: Vector3 = PLACES[tag]["at"]
+		var d := Vector2(at.x - villager.position.x, at.z - villager.position.z).length()
+		if d < best:
+			best = d
+			nearest = at
+	var away := villager.position - nearest
+	away.y = 0
+	if away.length() > 0.01:
+		_away = _away.slerp(away.normalized(), minf(1.0, 0.8 * delta)).normalized()
+	var target := villager.position + _away * 7.5 + Vector3(0, 6.5, 0)
+	camera.position = camera.position.lerp(target, minf(1.0, 2.0 * delta))
+	camera.look_at(villager.position + Vector3(0, 0.9, 0))
 
 func errand_name() -> String:
 	var value = brain.get_out_channel("Errand")
@@ -141,8 +161,8 @@ func _build_bones() -> void:
 				break
 			parent = parent.get_base_dir()
 	var rod := CylinderMesh.new()
-	rod.top_radius = 2.2
-	rod.bottom_radius = 2.2
+	rod.top_radius = 4.0
+	rod.bottom_radius = 4.0
 	rod.height = 1.0
 	rod.radial_segments = 8
 	rod.rings = 1
@@ -242,7 +262,7 @@ func _build_world() -> void:
 		add_child(marker)
 		marker.add_to_group(tag)
 	camera = Camera3D.new()
-	camera.fov = 50
+	camera.fov = 45
 	camera.position = Vector3(0, 9, 12)
 	add_child(camera)
 

@@ -1,0 +1,15 @@
+[remap]
+
+importer="rigexec.brainexec"
+importer_version=1
+type="BrainExecProgram"
+uid="uid://cscv532el0e2e"
+path="res://.godot/imported/ball_controller.brainexec-ceb3ebb4f4673bae39f4bd5c2d64c86b.res"
+
+[deps]
+
+source_file="res://ball_controller.brainexec"
+dest_files=["res://.godot/imported/ball_controller.brainexec-ceb3ebb4f4673bae39f4bd5c2d64c86b.res"]
+
+[params]
+

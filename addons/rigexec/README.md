@@ -127,7 +127,9 @@ bindings into a `RigExecPlayer`.
 - `get_out_channel`, `get_slot`, `get_active_state(machine)`,
   `get_active_states()`, `get_capsule_velocity()` read the brain back;
   `brain_event(name, phase, payload)` and `state_changed(machine, state)`
-  are signals.
+  are signals. `get_slot` takes a slot's label (`Memory.slot:speed`) or
+  its bare name (`speed`) when one blackboard has it; a nested state
+  machine is named by its path, as in `get_active_state("Day/Well/Errand")`.
 - Sensors: `navQuery` sensors answer from the default navigation map,
   toward the nearest node in a group named by the sensor's first filter
   tag (corner as a `Vector3` slot, path length as a `float` slot, both
