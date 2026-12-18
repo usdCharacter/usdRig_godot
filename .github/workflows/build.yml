@@ -49,16 +49,19 @@ jobs:
         include:
           - os: windows-latest
             platform: windows
-            cmake_extra: ""
+            osx_architectures: ""
           - os: ubuntu-24.04
             platform: linux
-            cmake_extra: ""
+            osx_architectures: ""
           - os: macos-15
             platform: macos
-            cmake_extra: "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64"
+            osx_architectures: "arm64;x86_64"
     runs-on: ${{ matrix.os }}
     env:
       SDK_DIR: ${{ github.workspace }}/sdk
+      # CMake reads this as the default CMAKE_OSX_ARCHITECTURES: every macOS
+      # library is universal, so the extension can link them.
+      CMAKE_OSX_ARCHITECTURES: ${{ matrix.osx_architectures }}
     steps:
       - name: Check out godot_rigExec
         uses: actions/checkout@v4
@@ -105,7 +108,7 @@ jobs:
             -DCMAKE_INSTALL_PREFIX="$SDK_DIR/rigexec" \
             -DRIGEXEC_WITH_USD=OFF -DRIGEXEC_BUILD_TESTS=OFF \
             -DRIGEXEC_BUILD_PYTHON=OFF -DRIGEXEC_BUILD_OVRIG=OFF \
-            -DRIGEXEC_WITH_VULKAN=OFF ${{ matrix.cmake_extra }}
+            -DRIGEXEC_WITH_VULKAN=OFF
           cmake --build usdRig-build --parallel
           cmake --install usdRig-build
       # The brain runtime, .brainexec reader and rig adapter, no OpenUSD.
@@ -118,8 +121,7 @@ jobs:
             -DCMAKE_INSTALL_PREFIX="$SDK_DIR/usdbrain" \
             -DCMAKE_PREFIX_PATH="$SDK_DIR/rigexec" \
             -DUSDBRAIN_WITH_RIGEXEC=ON -DUSDBRAIN_WITH_USD=OFF \
-            -DUSDBRAIN_BUILD_TESTS=OFF -DUSDBRAIN_BUILD_SCHEMAS=OFF \
-            ${{ matrix.cmake_extra }}
+            -DUSDBRAIN_BUILD_TESTS=OFF -DUSDBRAIN_BUILD_SCHEMAS=OFF
           cmake --build usdBrain-build --parallel
           cmake --install usdBrain-build
       - name: Build extension
@@ -130,8 +132,7 @@ jobs:
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_PREFIX_PATH="$SDK_DIR/rigexec;$SDK_DIR/usdbrain" \
             -DGODOTCPP_TARGET=${{ matrix.target }} \
-            -DRIGEXEC_GODOT_API_VERSION=${{ env.API_VERSION }} \
-            ${{ matrix.cmake_extra }}
+            -DRIGEXEC_GODOT_API_VERSION=${{ env.API_VERSION }}
           cmake --build build --parallel
           ls addons/rigexec/bin
       - name: No-USD-imports check (Windows)
