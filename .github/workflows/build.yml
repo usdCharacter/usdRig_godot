@@ -2,10 +2,12 @@
 # runs the no-USD-imports gate on every library, and assembles
 # rigexec-addon.zip.
 #
-# Layout: godot_rigExec is its own repo (godot-cpp a pinned submodule);
-# usdRig is checked out as a sibling from the repository named by the
-# USDRIG_REPO variable at USDRIG_REF (a branch, tag, or SHA).
-# Set both repository variables before enabling this workflow.
+# Layout: godot_rigExec is its own repo (godot-cpp a pinned submodule).
+# Each build job first builds and installs two USD-free SDKs, pinned below:
+# the rigExec SDK from usdRig, and the usdBrain package from
+# usdCharBehaviors (built against that rigExec, so RigExecBrain can run
+# .brainexec files). Both are cached by commit. The extension then builds
+# with CMake against the two installed packages (see CMakeLists.txt).
 #
 # The macOS leg is the mac verification path: no dev machine here is a
 # Mac, so win+linux are additionally gated headlessly on hardware (see
@@ -28,7 +30,14 @@ on:
 
 env:
   API_VERSION: "4.7"
-  SCONS_VERSION: "4.11.1"
+  # usdRig 590ed15: .rigexec format 77, op registry ABI 16. The player and
+  # the brain both read this format; move all three pins together.
+  USDRIG_REPOSITORY: usdCharacter/usdRig
+  USDRIG_REF: 590ed152b455e1d022e4e198748bbfedb5559897
+  # usdCharBehaviors with the math.sin/cos/atan2/wrap ops the example
+  # brains use (usdCharacter/usdCharBehaviors#1). Move to main once merged.
+  USDBRAIN_REPOSITORY: usdCharacter/usdCharBehaviors
+  USDBRAIN_REF: 9ec52a8e754eba41b662cf8dd0e449714a99d45c
 
 jobs:
   build:
@@ -40,38 +49,91 @@ jobs:
         include:
           - os: windows-latest
             platform: windows
+            cmake_extra: ""
           - os: ubuntu-24.04
             platform: linux
+            cmake_extra: ""
           - os: macos-15
             platform: macos
+            cmake_extra: "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64"
     runs-on: ${{ matrix.os }}
+    env:
+      SDK_DIR: ${{ github.workspace }}/sdk
     steps:
       - name: Check out godot_rigExec
         uses: actions/checkout@v4
         with:
           path: godot_rigExec
           submodules: recursive
-      - name: Check out usdRig sibling
-        uses: actions/checkout@v4
-        with:
-          repository: ${{ vars.USDRIG_REPO }}
-          ref: ${{ vars.USDRIG_REF }}
-          path: usdRig
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install SCons
-        run: pip install "scons==${{ env.SCONS_VERSION }}"
+      - name: Install CMake and Ninja
+        run: python -m pip install "cmake>=3.26,<4" ninja
       - name: Set up MSVC
         if: matrix.platform == 'windows'
         uses: ilammy/msvc-dev-cmd@v1
+      - name: Restore the SDKs
+        id: sdk
+        uses: actions/cache@v4
+        with:
+          path: sdk
+          key: sdks-${{ matrix.os }}-${{ runner.arch }}-${{ env.USDRIG_REF }}-${{ env.USDBRAIN_REF }}-v1
+      - name: Check out usdRig
+        if: steps.sdk.outputs.cache-hit != 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.USDRIG_REPOSITORY }}
+          ref: ${{ env.USDRIG_REF }}
+          path: usdRig
+      - name: Check out usdCharBehaviors
+        if: steps.sdk.outputs.cache-hit != 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.USDBRAIN_REPOSITORY }}
+          ref: ${{ env.USDBRAIN_REF }}
+          path: usdCharBehaviors
+      # usdRig's USD-free configuration: the runtime, the binary format, the
+      # op core and the built-in type and op libraries, with no OpenUSD.
+      - name: Build the rigExec SDK
+        if: steps.sdk.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          cmake -S usdRig -B usdRig-build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX="$SDK_DIR/rigexec" \
+            -DRIGEXEC_WITH_USD=OFF -DRIGEXEC_BUILD_TESTS=OFF \
+            -DRIGEXEC_BUILD_PYTHON=OFF -DRIGEXEC_BUILD_OVRIG=OFF \
+            -DRIGEXEC_WITH_VULKAN=OFF ${{ matrix.cmake_extra }}
+          cmake --build usdRig-build --parallel
+          cmake --install usdRig-build
+      # The brain runtime, .brainexec reader and rig adapter, no OpenUSD.
+      - name: Build the usdBrain package
+        if: steps.sdk.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          cmake -S usdCharBehaviors -B usdBrain-build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX="$SDK_DIR/usdbrain" \
+            -DCMAKE_PREFIX_PATH="$SDK_DIR/rigexec" \
+            -DUSDBRAIN_WITH_RIGEXEC=ON -DUSDBRAIN_WITH_USD=OFF \
+            -DUSDBRAIN_BUILD_TESTS=OFF -DUSDBRAIN_BUILD_SCHEMAS=OFF \
+            ${{ matrix.cmake_extra }}
+          cmake --build usdBrain-build --parallel
+          cmake --install usdBrain-build
       - name: Build extension
         working-directory: godot_rigExec
-        run: >
-          scons platform=${{ matrix.platform }}
-          target=${{ matrix.target }}
-          api_version=${{ env.API_VERSION }}
+        shell: bash
+        run: |
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_PREFIX_PATH="$SDK_DIR/rigexec;$SDK_DIR/usdbrain" \
+            -DGODOTCPP_TARGET=${{ matrix.target }} \
+            -DRIGEXEC_GODOT_API_VERSION=${{ env.API_VERSION }} \
+            ${{ matrix.cmake_extra }}
+          cmake --build build --parallel
+          ls addons/rigexec/bin
       - name: No-USD-imports check (Windows)
         if: matrix.platform == 'windows'
         working-directory: godot_rigExec
@@ -92,15 +154,15 @@ jobs:
         shell: bash
         run: >
           bash tools/check_no_usd_imports.sh
-          "addons/rigexec/bin/librigexec.macos.${{ matrix.target }}.universal.framework/librigexec.macos.${{ matrix.target }}.universal"
+          addons/rigexec/bin/librigexec.macos.${{ matrix.target }}.universal.dylib
       - name: Upload library
         uses: actions/upload-artifact@v4
         with:
           name: librigexec-${{ matrix.platform }}-${{ matrix.target }}
           path: |
-            godot_rigExec/addons/rigexec/bin/librigexec.*.dll
-            godot_rigExec/addons/rigexec/bin/librigexec.*.so
-            godot_rigExec/addons/rigexec/bin/librigexec.*.framework
+            godot_rigExec/addons/rigexec/bin/*.dll
+            godot_rigExec/addons/rigexec/bin/*.so
+            godot_rigExec/addons/rigexec/bin/*.dylib
           if-no-files-found: error
 
   package:
@@ -121,7 +183,7 @@ jobs:
           set -euo pipefail
           BIN=godot_rigExec/addons/rigexec/bin
           mkdir -p "$BIN"
-          cp -r libs/librigexec-*/librigexec.* "$BIN/"
+          cp -r libs/librigexec-*/* "$BIN/"
           ls "$BIN"
           python3 godot_rigExec/tools/package_addon.py \
             --out rigexec-addon.zip godot_rigExec

@@ -21,26 +21,37 @@ loads automatically, no enable step; the editor import plugin turns a
 
 ## Build from source
 
-Requires a sibling `usdRig` checkout (this directory and `usdRig` share a
-parent directory), plus SCons and a C++ toolchain (MSVC on Windows):
+The extension builds with CMake against two installed USD-free SDKs: the
+rigExec SDK from usdRig (590ed15: `.rigexec` format 77, op registry ABI 16)
+and the usdBrain package from usdCharBehaviors built against it.
+`.github/workflows/build.yml` pins both and shows the full commands; in
+short:
 
 ```sh
-git clone --recurse-submodules https://github.com/n-burk/usdRig_godot.git
-git clone https://github.com/n-burk/usdRig.git   # sibling of the above
-cd usdRig_godot
-scons platform=windows target=template_release api_version=4.7
+git clone --recurse-submodules https://github.com/usdCharacter/usdRig_godot.git
+cmake -S usdRig -B usdRig-build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+      -DCMAKE_INSTALL_PREFIX=$PWD/sdk/rigexec -DRIGEXEC_WITH_USD=OFF \
+      -DRIGEXEC_BUILD_TESTS=OFF -DRIGEXEC_BUILD_PYTHON=OFF \
+      -DRIGEXEC_BUILD_OVRIG=OFF -DRIGEXEC_WITH_VULKAN=OFF
+cmake --build usdRig-build && cmake --install usdRig-build
+cmake -S usdCharBehaviors -B usdBrain-build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+      -DCMAKE_INSTALL_PREFIX=$PWD/sdk/usdbrain -DCMAKE_PREFIX_PATH=$PWD/sdk/rigexec \
+      -DUSDBRAIN_WITH_RIGEXEC=ON -DUSDBRAIN_BUILD_TESTS=OFF -DUSDBRAIN_BUILD_SCHEMAS=OFF
+cmake --build usdBrain-build && cmake --install usdBrain-build
+cmake -S usdRig_godot -B godot-build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+      -DCMAKE_PREFIX_PATH="$PWD/sdk/rigexec;$PWD/sdk/usdbrain" \
+      -DGODOTCPP_TARGET=template_debug
+cmake --build godot-build
 ```
 
-For a checkout elsewhere, pass `usdrig_root=<path>` to SCons. That root
-must contain `libs/rigExecRuntime`, `libs/rigExecGraph`, `libs/rigExecBinary`
-and `thirdparty/flatbuffers/include`; the extension builds the runtime,
-format reader and portable operation graph together.
-
-`thirdparty/godot-cpp` is a submodule pinned to master @ `507ed9d`.
-Linux and macOS use the same command with their platform; the
-`.gdextension` already lists all three library paths. The FlatBuffers
-headers the runtime reads `.rigexec` files with come from the usdRig
-sibling (`thirdparty/flatbuffers/include`); objects go under `build/obj`.
+The library and the two shared rigExec libraries it loads land in
+`addons/rigexec/bin`. Pass `-DRIGEXEC_GODOT_WITH_BRAIN=OFF` to build the
+player alone (no usdBrain package needed). On macOS add
+`-DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"` to all three configures for a
+universal library. `thirdparty/godot-cpp` is a submodule pinned to master
+@ `507ed9d`. The older `SConstruct` compiles the runtime from sibling
+sources and no longer matches usdRig's layout; it is kept only for
+reference.
 
 ## Demo
 

@@ -6,7 +6,8 @@ license texts (the repository LICENSE ships as addons/rigexec/LICENSE),
 and every platform library present in bin/ -- debug AND release, since
 the editor loads the debug one and exported games the release one.
 Build byproducts (*.obj, *.exp, *.lib, *.pdb, .sconsign) and the demo,
-sources, and thirdparty trees are never shipped. A platform whose
+sources, and thirdparty trees are never shipped. Each platform also ships
+the shared rigExec libraries its extension loads. A platform whose
 libraries do not bind the current player API is skipped with a warning.
 
 Usage: package_addon.py [--out rigexec-addon.zip] [godot_rigExec-dir]
@@ -24,6 +25,7 @@ TOP_FILES = (
     "plugin.cfg",
     "rigexec_editor.gd",
     "rigexec_import.gd",
+    "brainexec_import.gd",
     "README.md",
     "THIRD_PARTY_NOTICES.md",
     "LICENSE-OpenUSD.txt",
@@ -42,15 +44,21 @@ ROOT_FILES = (
 # was built from older sources and would not match this add-on's scripts.
 API_MARKER = b"touch_animated_inputs"
 
-# bin/ entries that ship, by platform. Anything else in bin/ (import
-# libraries, debug symbols, scons objects) stays on the dev machine.
+# bin/ entries that ship, by platform: the extension's debug and release
+# libraries, then the shared rigExec libraries both load (the .gdextension's
+# [dependencies]). Anything else in bin/ (import libraries, debug symbols,
+# build objects) stays on the dev machine.
 PLATFORM_LIBS = (
     ("windows", ("librigexec.windows.template_debug.x86_64.dll",
-                 "librigexec.windows.template_release.x86_64.dll")),
+                 "librigexec.windows.template_release.x86_64.dll"),
+                ("rigExecOpCore.dll", "rigExecBuiltins.dll")),
     ("linux", ("librigexec.linux.template_debug.x86_64.so",
-               "librigexec.linux.template_release.x86_64.so")),
+               "librigexec.linux.template_release.x86_64.so"),
+              ("librigExecOpCore.so", "librigExecBuiltins.so")),
+    ("macos", ("librigexec.macos.template_debug.universal.dylib",
+               "librigexec.macos.template_release.universal.dylib"),
+              ("librigExecOpCore.dylib", "librigExecBuiltins.dylib")),
 )
-
 
 def _fail(message):
     print("package_addon: FAIL: " + message)
@@ -98,9 +106,10 @@ def main(argv):
             return _fail("missing " + path)
         members.append((path, arcname))
     shipped_platforms = []
-    for platform, libs in PLATFORM_LIBS:
+    for platform, libs, shared in PLATFORM_LIBS:
         paths = [os.path.join(bindir, name) for name in libs]
-        if not all(os.path.isfile(p) for p in paths):
+        shared_paths = [os.path.join(bindir, name) for name in shared]
+        if not all(os.path.isfile(p) for p in paths + shared_paths):
             print("package_addon: WARNING: %s libraries incomplete; "
                   "skipped" % platform)
             continue
@@ -111,32 +120,9 @@ def main(argv):
                   % (platform, ", ".join(os.path.basename(p)
                                          for p in stale)))
             continue
-        members.extend((p, os.path.relpath(p, root)) for p in paths)
+        members.extend((p, os.path.relpath(p, root))
+                       for p in paths + shared_paths)
         shipped_platforms.append(platform)
-    # macOS frameworks, when the mac leg has built them.
-    frameworks = []
-    if os.path.isdir(bindir):
-        for name in sorted(os.listdir(bindir)):
-            if name.endswith(".framework") and os.path.isdir(
-                    os.path.join(bindir, name)):
-                frameworks.append(name)
-    shipped_frameworks = 0
-    for name in frameworks:
-        base = os.path.join(bindir, name)
-        files = [os.path.join(dirpath, filename)
-                 for dirpath, _, filenames in os.walk(base)
-                 for filename in filenames]
-        if not _binds_current_api(files):
-            print("package_addon: WARNING: %s predates the current player "
-                  "API; rebuild it; skipped" % name)
-            continue
-        members.extend((p, os.path.relpath(p, root)) for p in files)
-        shipped_frameworks += 1
-    if shipped_frameworks:
-        shipped_platforms.append("macos")
-    elif not frameworks:
-        print("package_addon: WARNING: no macOS framework; build it "
-              "via .github/workflows/build.yml and re-package")
     if not shipped_platforms:
         return _fail("no current platform library in " + bindir)
 
