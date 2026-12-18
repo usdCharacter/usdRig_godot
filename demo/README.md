@@ -58,3 +58,29 @@ cached asset. The headless suite also checks stripe placement and continuity.
 
 Tutorial: usdRig/docs/concepts/tutorial-godot-baked-rig.md
 Format: usdRig/docs/specs/rigexec-presentation.md
+
+## Brain scenes
+
+Two scenes run usdCharBehaviors brains through `RigExecBrain`. Both need the
+extension built with `RIGEXEC_GODOT_WITH_BRAIN` (see the addon README) and
+assets this folder does not ship yet:
+
+- `brain_ball.tscn` (WASD or left stick to roll, E to spin, Space to hop,
+  R to reset) needs `rolling_ball.rigexec` rebaked at rigExec format 77
+  (`python demo/setup_rolling.py --build` against usdRig 590ed15) and
+  `ball_controller.brainexec`:
+
+      brainc examples/ball/ball_controller.usda --rigexec rolling_ball.rigexec -o ball_controller.brainexec
+
+  run in usdCharBehaviors against the same `rolling_ball.rigexec` this
+  scene plays, because `RigExecBrain.start()` checks the brain's rig pin
+  against the player's character.
+- `town.tscn` (+/- to change the clock speed, 1 to 5 to jump to the well,
+  market, smithy, tavern or home hour) needs `biped.rigexec`, usdRig's
+  `examples/biped` baked at format 77, and `town_npc.brainexec`:
+
+      brainc examples/town/town_npc.usda --rigexec biped.rigexec -o town_npc.brainexec
+
+  The scene builds a small town with a navigation mesh, marks each
+  errand's door with a node in the group the NPC's `navQuery` sensors ask
+  for, and draws the biped from its joints.
