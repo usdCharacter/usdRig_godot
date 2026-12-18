@@ -25,12 +25,12 @@ func _get_resource_type() -> String:
 	return "RigExecCharacter"
 
 
-# Version 3 reads .rigexec format 21 (usdRig v0.1.0; format 20 still
-# opens). Bumping it re-imports resources cached from older bytes, so a
-# file that needs a rebake fails at import with the runtime's reason
-# rather than at play time.
+# Version 4 reads .rigexec format 77 (usdRig 590ed15, op registry ABI 16).
+# Bumping it re-imports resources cached from older bytes, so a file that
+# needs a rebake fails at import with the runtime's reason rather than at
+# play time.
 func _get_format_version() -> int:
-	return 3
+	return 4
 
 
 func _get_preset_count() -> int:

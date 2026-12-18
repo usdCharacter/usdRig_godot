@@ -87,6 +87,11 @@ public:
     godot::Array get_joint_pose_transforms() const;
     godot::Array get_joint_rest_transforms() const;
 
+    // C++ only: the reader behind the player, opened on demand; null with
+    // the reason in get_last_error() when the character does not open.
+    // RigExecBrain writes the rig's host inputs through it.
+    rigExec::RigExecRuntimeReader *runtime_reader();
+
 private:
     bool _ensure_reader(godot::String *error);
     bool _load_presentation();

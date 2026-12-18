@@ -1,5 +1,9 @@
 #include "rigexec_character.h"
 #include "rigexec_player.h"
+#ifdef RIGEXEC_GODOT_WITH_BRAIN
+#include "brainexec_program.h"
+#include "rigexec_brain.h"
+#endif
 
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/core/defs.hpp>
@@ -13,6 +17,10 @@ void initialize_rigexec_module(godot::ModuleInitializationLevel level) {
     }
     godot::ClassDB::register_class<RigExecCharacter>();
     godot::ClassDB::register_class<RigExecPlayer>();
+#ifdef RIGEXEC_GODOT_WITH_BRAIN
+    godot::ClassDB::register_class<BrainExecProgram>();
+    godot::ClassDB::register_class<RigExecBrain>();
+#endif
 }
 
 void uninitialize_rigexec_module(godot::ModuleInitializationLevel level) {

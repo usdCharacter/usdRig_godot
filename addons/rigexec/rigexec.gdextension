@@ -11,3 +11,20 @@ linux.x86_64.debug = "bin/librigexec.linux.template_debug.x86_64.so"
 linux.x86_64.release = "bin/librigexec.linux.template_release.x86_64.so"
 macos.debug = "bin/librigexec.macos.template_debug.universal.framework"
 macos.release = "bin/librigexec.macos.template_release.universal.framework"
+
+[dependencies]
+
+; The two shared rigExec libraries the CMake build copies beside the
+; extension (rigExec op and type libraries the runtime loads).
+linux.x86_64 = {
+    "res://addons/rigexec/bin/librigExecOpCore.so": "",
+    "res://addons/rigexec/bin/librigExecBuiltins.so": ""
+}
+windows.x86_64 = {
+    "res://addons/rigexec/bin/rigExecOpCore.dll": "",
+    "res://addons/rigexec/bin/rigExecBuiltins.dll": ""
+}
+macos = {
+    "res://addons/rigexec/bin/librigExecOpCore.dylib": "Contents/Frameworks",
+    "res://addons/rigexec/bin/librigExecBuiltins.dylib": "Contents/Frameworks"
+}
