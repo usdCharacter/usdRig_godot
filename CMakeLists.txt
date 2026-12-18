@@ -44,6 +44,12 @@ if (RIGEXEC_GODOT_WITH_BRAIN)
     endforeach()
 endif()
 
+if (MSVC)
+    # The rigExec and usdBrain packages build with the DLL C++ runtime
+    # (/MD), and rigExecOpCore is itself a DLL; godot-cpp defaults to the
+    # static runtime (/MT). Everything linked into one DLL must agree.
+    set(GODOTCPP_USE_STATIC_CPP OFF CACHE BOOL "" FORCE)
+endif()
 set(GODOTCPP_API_VERSION "${RIGEXEC_GODOT_API_VERSION}" CACHE STRING "" FORCE)
 set(GODOTCPP_SYSTEM_HEADERS ON CACHE BOOL "" FORCE)
 # Only the Godot classes the extension uses are generated and compiled.
