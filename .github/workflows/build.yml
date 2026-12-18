@@ -184,7 +184,9 @@ jobs:
           set -euo pipefail
           BIN=godot_rigExec/addons/rigexec/bin
           mkdir -p "$BIN"
-          cp -r libs/librigexec-*/* "$BIN/"
+          # Debug and release artifacts carry the same rigExec libraries; one
+          # directory at a time lets the second copy replace the first.
+          for dir in libs/librigexec-*; do cp -f "$dir"/* "$BIN/"; done
           ls "$BIN"
           python3 godot_rigExec/tools/package_addon.py \
             --out rigexec-addon.zip godot_rigExec
