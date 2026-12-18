@@ -60,7 +60,8 @@ func _ready() -> void:
 	if not player.evaluate():
 		_fail("The biped did not evaluate: " + player.get_last_error())
 		return
-	_build_bones()
+	if not player.has_presentation():
+		_build_bones()
 	if not brain.start():
 		_fail("The brain did not start: " + brain.get_last_error())
 		return
@@ -112,7 +113,7 @@ func _follow(delta: float) -> void:
 	away.y = 0
 	if away.length() > 0.01:
 		_away = _away.slerp(away.normalized(), minf(1.0, 0.8 * delta)).normalized()
-	var target := villager.position + _away * 7.5 + Vector3(0, 6.5, 0)
+	var target := villager.position + _away * 4.6 + Vector3(0, 2.8, 0)
 	camera.position = camera.position.lerp(target, minf(1.0, 2.0 * delta))
 	camera.look_at(villager.position + Vector3(0, 0.9, 0))
 
@@ -224,11 +225,20 @@ func _solid(parent: Node, at: Vector3, size: Vector3, color: Color) -> void:
 func _build_world() -> void:
 	var environment := WorldEnvironment.new()
 	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color("9fc3e0")
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("dfe8f0")
-	env.ambient_light_energy = 0.55
+	# A sky, so the biped's skin (metallic 0.5 in Biped.usda) has something
+	# to reflect; with a flat colour it renders nearly black.
+	var sky_material := ProceduralSkyMaterial.new()
+	sky_material.sky_top_color = Color("6f9fd0")
+	sky_material.sky_horizon_color = Color("c9dceb")
+	sky_material.ground_horizon_color = Color("c9dceb")
+	sky_material.ground_bottom_color = Color("8a8f80")
+	var sky := Sky.new()
+	sky.sky_material = sky_material
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_energy = 0.8
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	environment.environment = env
 	add_child(environment)
 	var sun := DirectionalLight3D.new()

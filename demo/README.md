@@ -64,7 +64,7 @@ Format: usdRig/docs/specs/rigexec-presentation.md
 Two scenes run usdCharBehaviors brains through `RigExecBrain`. Both need the
 extension built with `RIGEXEC_GODOT_WITH_BRAIN` (see the addon README). The
 assets they play are checked in, baked at rigExec format 77 against usdRig
-590ed15 and compiled with `brainc` at usdCharBehaviors 59d9929:
+590ed15 and compiled with `brainc` at usdCharBehaviors 9e66e08:
 
 - `brain_ball.tscn` (WASD or left stick to roll, E to spin, Space to hop,
   R to reset) plays `rolling_ball.rigexec` (`python demo/setup_rolling.py
@@ -77,13 +77,21 @@ assets they play are checked in, baked at rigExec format 77 against usdRig
   player's character. Rebake one and you recompile the other.
 - `town.tscn` (+/- to change the clock speed, 1 to 5 to jump to the well,
   market, smithy, tavern or home hour) plays `biped.rigexec`, usdRig's
-  `examples/biped` baked with `rigExecBake`, and `town_npc.brainexec`:
+  `examples/biped/Biped.usda` baked with a presentation, and
+  `town_npc.brainexec`:
 
+      python tools/export_biped_assets.py <usdRig> biped.rexp
+      rigExecBake <usdRig>/examples/biped/Biped.usda --presentation biped.rexp -o biped.rigexec
       brainc examples/town/town_npc.usda --rigexec biped.rigexec -o town_npc.brainexec
 
-  The scene builds a small town with a navigation mesh, marks each
-  errand's door with a node in the group the NPC's `navQuery` sensors ask
-  for, and draws the biped from its joints.
+  `export_biped_assets.py` (needs USD, numpy and OpenSubdiv; it builds
+  `tools/biped_limit.cpp` on first use) writes one presentation mesh per
+  material subset of the biped's body, read through limit stencils so Godot
+  shows the subdivided surface the rig deforms, plus the public controls
+  the brain drives (Main, M_Body, M_Chest, M_Head, the leg IKs and both
+  arms). The scene builds a small town with a navigation mesh and marks
+  each errand's door with a node in the group the NPC's `navQuery` sensors
+  ask for. Without a presentation it falls back to drawing the joints.
 
 `brain_breakdown.gd` is an overlay that reads a running `RigExecBrain`:
 intents pushed, active states, chosen blackboard slots, capsule velocity and

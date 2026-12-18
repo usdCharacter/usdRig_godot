@@ -8,7 +8,8 @@ extends Node3D
 # source) and the body's real velocity (Velocity, from the Body source),
 # and Spin and Jump as events. RigExecBrain does the rest: its capsule
 # Locomotion moves the CharacterBody3D, and its rig bindings write the
-# ball's heading, roll, spin, squash and hop into the rig, which the
+# ball's orientation (rolled on from where it is, never snapped to a
+# heading), spin, squash and hop into the rig, which the
 # RigExecPlayer then evaluates and renders.
 #
 # WASD or arrows roll, E spins, Space hops, R resets.
