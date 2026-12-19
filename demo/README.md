@@ -64,7 +64,7 @@ Format: usdRig/docs/specs/rigexec-presentation.md
 Two scenes run usdCharBehaviors brains through `RigExecBrain`. Both need the
 extension built with `RIGEXEC_GODOT_WITH_BRAIN` (see the addon README). The
 assets they play are checked in, baked at rigExec format 77 against usdRig
-590ed15 and compiled with `brainc` at usdCharBehaviors 08205db:
+590ed15 and compiled with `brainc` at usdCharBehaviors f822fa0:
 
 - `brain_ball.tscn` (WASD or left stick to roll, E to spin, Space to hop,
   R to reset) plays `rolling_ball.rigexec` (`python demo/setup_rolling.py
@@ -75,6 +75,9 @@ assets they play are checked in, baked at rigExec format 77 against usdRig
   compiled against the same `rolling_ball.rigexec` this scene plays,
   because `RigExecBrain.start()` checks the brain's rig pin against the
   player's character. Rebake one and you recompile the other.
+  Rolled into a wall or crate, the body stops at the collider and the
+  brain sees it in the velocity the scene pushes back: it fires `Bumped`
+  and squashes the ball against the wall for 0.3 s.
 - `town.tscn` (+/- to change the clock speed, 1 to 5 to jump to the well,
   market, smithy, tavern or home hour) plays `biped.rigexec`, usdRig's
   `examples/biped/Biped.usda` baked with a presentation, and
@@ -93,10 +96,13 @@ assets they play are checked in, baked at rigExec format 77 against usdRig
   each errand's door with a node in the group the NPC's `navQuery` sensors
   ask for. Without a presentation it falls back to drawing the joints.
 
-`brain_breakdown.gd` is an overlay that reads a running `RigExecBrain`:
-intents pushed, active states, chosen blackboard slots, capsule velocity and
-recent events. `record_brain_ball.gd` and `record_town.gd` drive each scene
-with scripted input and that overlay for a capture:
+`brain_breakdown.gd` is an overlay that reads a running `RigExecBrain`,
+labelled by the usdBrain OpenUSD prim types behind each part: intents pushed
+(BrainIntentChannel), active states (BrainStateMachine), chosen slot
+properties of the BrainBlackboard, capsule velocity (BrainLocomotion) and
+recent events (BrainEvent). `record_brain_ball.gd` and `record_town.gd`
+drive each scene with scripted input and that overlay for a capture; the
+ball's ends with two wall hits shown at quarter speed (`Engine.time_scale`):
 
     godot --path demo --write-movie ball.avi --fixed-fps 30 --script record_brain_ball.gd
     godot --path demo --write-movie town.avi --fixed-fps 30 --script record_town.gd

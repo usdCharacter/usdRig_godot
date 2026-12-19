@@ -15,6 +15,8 @@ var slots: Array = [] # [label, slot name]
 var inputs := {} # channel -> value, set by the scene each frame
 var events: Array[String] = []
 var caption := ""
+# The BrainBlackboard prim the slots are properties of.
+var blackboard := "Memory"
 # [label, state] rows in place of every machine, for nested machines that
 # share a name; empty shows each machine as the program names it.
 var state_rows: Array = []
@@ -101,13 +103,13 @@ func _process(_delta: float) -> void:
 	if brain == null:
 		return
 	var t := ""
-	t += "[b][color=#ffba5c]usdBrain, live[/color][/b]\n"
+	t += "[b][color=#ffba5c]usdBrain OpenUSD prims, live[/color][/b]\n"
 	t += "[color=#96a8be]%s  ·  tick %d @ %d Hz[/color]\n" % [
 		program_name, brain.get_tick(), int(round(1.0 / maxf(brain.get_dt(), 0.0001)))]
-	t += "\n[b][color=#ffba5c]Intents the game pushes[/color][/b]\n"
+	t += "\n[b][color=#ffba5c]BrainIntentChannel  (the game pushes)[/color][/b]\n"
 	for channel in inputs:
 		t += "[code]%-9s[/code] %s\n" % [channel, _fmt(inputs[channel])]
-	t += "\n[b][color=#6ec88c]State machines[/color][/b]\n"
+	t += "\n[b][color=#6ec88c]BrainStateMachine  ->  active BrainState[/color][/b]\n"
 	var rows := state_rows.duplicate()
 	if rows.is_empty():
 		var active: Dictionary = brain.get_active_states()
@@ -117,13 +119,13 @@ func _process(_delta: float) -> void:
 		if String(row[1]).is_empty():
 			continue
 		t += "[code]%-9s[/code] [color=#e6eef7]%s[/color]\n" % [row[0], row[1]]
-	t += "\n[b][color=#b08ceb]Blackboard[/color][/b]\n"
+	t += "\n[b][color=#b08ceb]BrainBlackboard %s  (properties)[/color][/b]\n" % blackboard
 	for entry in slots:
-		t += "[code]%-9s[/code] %s\n" % [entry[0], _fmt(brain.get_slot(entry[1]))]
+		t += "[code]slot:%-9s[/code] %s\n" % [entry[0], _fmt(brain.get_slot(entry[1]))]
 	var v: Vector3 = brain.get_capsule_velocity()
-	t += "\n[b][color=#58a0e6]Locomotion (capsule)[/color][/b]\n"
+	t += "\n[b][color=#58a0e6]BrainLocomotion  (capsule)[/color][/b]\n"
 	t += "[code]velocity [/code] (%.2f, %.2f, %.2f)\n" % [v.x, v.y, v.z]
-	t += "\n[b][color=#b08ceb]Events[/color][/b]\n"
+	t += "\n[b][color=#ec78ff]BrainEvent  (fired)[/color][/b]\n"
 	for e in events:
 		t += "[code]%s[/code]\n" % e
 	_body.text = t

@@ -114,7 +114,8 @@ bindings into a `RigExecPlayer`.
   rig pin does not match the player's character.
 - `body_path`: a `CharacterBody3D` (moved with `move_and_slide`) or any
   `Node3D` that the brain's `Locomotion` capsule moves. `gravity` applies
-  to a `CharacterBody3D`.
+  to a `CharacterBody3D`. Each brain tick moves the body by its velocity
+  times the tick's dt, whatever the physics rate or `Engine.time_scale`.
 - `world_scale`: engine units per brain unit. A stage authored in
   centimetres (`metersPerUnit` 0.01) uses 0.01, so capsule speeds and
   sensor ranges come out in metres.

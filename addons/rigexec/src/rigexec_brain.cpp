@@ -393,8 +393,15 @@ void RigExecBrain::_apply_capsule(double dt) {
         } else {
             v.y = world.y;
         }
-        character->set_velocity(v);
+        // move_and_slide moves by the physics step, which need not be the
+        // brain's tick: physics may run at another rate, and Engine.time_scale
+        // scales the step. Scale the velocity so the body moves velocity * dt
+        // per brain tick, then give it back its real velocity, slid.
+        const double step = character->get_physics_process_delta_time();
+        const double k = step > 0.0 ? dt / step : 1.0;
+        character->set_velocity(v * float(k));
         character->move_and_slide();
+        if (k != 1.0) character->set_velocity(character->get_velocity() / float(k));
         return;
     }
     if (_capsule_active) body->set_global_position(body->get_global_position() + world * dt);

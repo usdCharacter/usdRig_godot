@@ -37,7 +37,7 @@ env:
   # usdCharBehaviors with the math.sin/cos/atan2/wrap ops the example
   # brains use (usdCharacter/usdCharBehaviors#1). Move to main once merged.
   USDBRAIN_REPOSITORY: usdCharacter/usdCharBehaviors
-  USDBRAIN_REF: 08205dbede2165eeb2243268efa959cacfff2439
+  USDBRAIN_REF: f822fa08ca129aabaaff8782a8097675a23095c4
 
 jobs:
   build:
