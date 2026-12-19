@@ -1,0 +1,15 @@
+[remap]
+
+importer="rigexec.brainexec"
+importer_version=1
+type="BrainExecProgram"
+uid="uid://cyjnioe7n4bdn"
+path="res://.godot/imported/town_npc.brainexec-aff3558800f602ff1a3cd4d793cf2df1.res"
+
+[deps]
+
+source_file="res://town_npc.brainexec"
+dest_files=["res://.godot/imported/town_npc.brainexec-aff3558800f602ff1a3cd4d793cf2df1.res"]
+
+[params]
+

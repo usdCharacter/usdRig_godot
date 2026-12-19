@@ -58,3 +58,51 @@ cached asset. The headless suite also checks stripe placement and continuity.
 
 Tutorial: usdRig/docs/concepts/tutorial-godot-baked-rig.md
 Format: usdRig/docs/specs/rigexec-presentation.md
+
+## Brain scenes
+
+Two scenes run usdCharBehaviors brains through `RigExecBrain`. Both need the
+extension built with `RIGEXEC_GODOT_WITH_BRAIN` (see the addon README). The
+assets they play are checked in, baked at rigExec format 77 against usdRig
+590ed15 and compiled with `brainc` at usdCharBehaviors f822fa0:
+
+- `brain_ball.tscn` (WASD or left stick to roll, E to spin, Space to hop,
+  R to reset) plays `rolling_ball.rigexec` (`python demo/setup_rolling.py
+  --build`, presentation included) and `ball_controller.brainexec`:
+
+      brainc examples/ball/ball_controller.usda --rigexec rolling_ball.rigexec -o ball_controller.brainexec
+
+  compiled against the same `rolling_ball.rigexec` this scene plays,
+  because `RigExecBrain.start()` checks the brain's rig pin against the
+  player's character. Rebake one and you recompile the other.
+  Rolled into a wall or crate, the body stops at the collider and the
+  brain sees it in the velocity the scene pushes back: it fires `Bumped`
+  and squashes the ball against the wall for 0.3 s.
+- `town.tscn` (+/- to change the clock speed, 1 to 5 to jump to the well,
+  market, smithy, tavern or home hour) plays `biped.rigexec`, usdRig's
+  `examples/biped/Biped.usda` baked with a presentation, and
+  `town_npc.brainexec`:
+
+      python tools/export_biped_assets.py <usdRig> biped.rexp
+      rigExecBake <usdRig>/examples/biped/Biped.usda --presentation biped.rexp -o biped.rigexec
+      brainc examples/town/town_npc.usda --rigexec biped.rigexec -o town_npc.brainexec
+
+  `export_biped_assets.py` (needs USD, numpy and OpenSubdiv; it builds
+  `tools/biped_limit.cpp` on first use) writes one presentation mesh per
+  material subset of the biped's body, read through limit stencils so Godot
+  shows the subdivided surface the rig deforms, plus the public controls
+  the brain drives (Main, M_Body, M_Chest, M_Head, the leg IKs and both
+  arms). The scene builds a small town with a navigation mesh and marks
+  each errand's door with a node in the group the NPC's `navQuery` sensors
+  ask for. Without a presentation it falls back to drawing the joints.
+
+`brain_breakdown.gd` is an overlay that reads a running `RigExecBrain`,
+labelled by the usdBrain OpenUSD prim types behind each part: intents pushed
+(BrainIntentChannel), active states (BrainStateMachine), chosen slot
+properties of the BrainBlackboard, capsule velocity (BrainLocomotion) and
+recent events (BrainEvent). `record_brain_ball.gd` and `record_town.gd`
+drive each scene with scripted input and that overlay for a capture; the
+ball's ends with two wall hits shown at quarter speed (`Engine.time_scale`):
+
+    godot --path demo --write-movie ball.avi --fixed-fps 30 --script record_brain_ball.gd
+    godot --path demo --write-movie town.avi --fixed-fps 30 --script record_town.gd

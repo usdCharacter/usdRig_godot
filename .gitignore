@@ -28,3 +28,8 @@ captures/
 # Python caches
 __pycache__/
 *.pyc
+
+# Helper binaries built by tools/export_biped_assets.py and friends
+tools/biped_limit
+tools/biped_limit.exe
+tools/ball_subdivide

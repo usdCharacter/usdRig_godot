@@ -1,6 +1,8 @@
 #include "rigexec_character.h"
 
+#include "rigexec_registry.h"
 #include "rigExecRuntime/runtime.h"
+#include "rigExec/api/ticks.h"
 
 namespace rigexec {
 
@@ -54,13 +56,17 @@ bool RigExecCharacter::bind() {
     }
     std::string error;
     std::unique_ptr<rigExec::RigExecRuntimeReader> reader =
-        rigExec::RigExecRuntimeReader::Open(_data.ptr(), _data.size(),
-                                            &error);
+        OpenReader(_data.ptr(), _data.size(), &error);
     if (!reader) {
         _bind_error = godot::String(error.c_str());
         return false;
     }
-    _bake_time = reader->GetBakeTime();
+    // Ticks are 705600 per time code; the default time (no bake time)
+    // reads as 0.
+    const rigExec::RigExecTicks ticks = reader->GetBakeTime();
+    _bake_time = ticks == rigExec::kRigExecDefaultTicks
+                     ? 0.0
+                     : double(ticks) / double(rigExec::kRigExecTicksPerTimeCode);
     // Joint paths need an evaluation; the binding pass runs the input
     // defaults and keeps the paths alone.
     if (reader->Execute(&error)) {

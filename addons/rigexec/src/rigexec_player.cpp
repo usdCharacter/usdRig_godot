@@ -1,6 +1,7 @@
 #include "rigexec_player.h"
 
 #include "rigexec_character.h"
+#include "rigexec_registry.h"
 #include "rigExecRuntime/runtime.h"
 
 #include <godot_cpp/classes/skeleton3d.hpp>
@@ -16,7 +17,8 @@ namespace {
 
 // Row-major 16-float asset-space matrix -> Godot Transform3D. Basis
 // columns are the matrix rows' XYZ halves; the origin is row 3's.
-godot::Transform3D ToGodot(const rigExec::RrMat4d &m) {
+template <class Mat>
+godot::Transform3D ToGodot(const Mat &m) {
     return godot::Transform3D(
         godot::Basis(godot::Vector3(m[0][0], m[0][1], m[0][2]),
                      godot::Vector3(m[1][0], m[1][1], m[1][2]),
@@ -237,27 +239,11 @@ bool RigExecPlayer::_ensure_reader(godot::String *error) {
     }
     _data = _character->get_data();
     std::string why;
-    _reader.reset(rigExec::RigExecRuntimeReader::Open(_data.ptr(),
-                                                      _data.size(), &why)
-                      .release());
+    _reader.reset(OpenReader(_data.ptr(), _data.size(), &why).release());
     if (!_reader) {
         _data = godot::PackedByteArray();
         *error = godot::String(why.c_str());
         return false;
-    }
-    // Godot installs no plugin-mover kernels; those movers pass their
-    // points through.
-    const std::vector<std::string> missing =
-        _reader->GetMissingExternalKernels();
-    if (!missing.empty()) {
-        godot::String types;
-        for (const std::string &type : missing) {
-            if (!types.is_empty()) types += ", ";
-            types += godot::String::utf8(type.c_str());
-        }
-        godot::UtilityFunctions::push_warning(
-            "rigexec: no kernel for plugin mover type(s) " + types +
-            "; their points pass through");
     }
     // A rejected presentation leaves no reader behind, so the asset's
     // inputs and outputs stay hidden too.
@@ -270,6 +256,11 @@ bool RigExecPlayer::_ensure_reader(godot::String *error) {
         return false;
     }
     return true;
+}
+
+rigExec::RigExecRuntimeReader *RigExecPlayer::runtime_reader() {
+    if (!_ensure_reader(&_last_error)) return nullptr;
+    return _reader.get();
 }
 
 bool RigExecPlayer::evaluate() {

@@ -1,0 +1,31 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://brain_ball.gd" id="1"]
+[ext_resource type="RigExecCharacter" path="res://rolling_ball.rigexec" id="2"]
+[ext_resource type="BrainExecProgram" path="res://ball_controller.brainexec" id="3"]
+
+[sub_resource type="SphereShape3D" id="Collision"]
+radius = 1.0
+
+[node name="BrainBall" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Body" type="CharacterBody3D" parent="."]
+position = Vector3(0, 1, 0)
+floor_stop_on_slope = false
+floor_constant_speed = true
+floor_snap_length = 0.4
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Body"]
+shape = SubResource("Collision")
+
+[node name="RigExecPlayer" type="RigExecPlayer" parent="Body"]
+position = Vector3(0, -1, 0)
+character = ExtResource("2")
+
+[node name="Brain" type="RigExecBrain" parent="."]
+program = ExtResource("3")
+player_path = NodePath("../Body/RigExecPlayer")
+body_path = NodePath("../Body")
+autostart = false
+autotick = false

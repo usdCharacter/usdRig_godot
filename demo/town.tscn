@@ -1,0 +1,34 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://town.gd" id="1"]
+[ext_resource type="RigExecCharacter" path="res://biped.rigexec" id="2"]
+[ext_resource type="BrainExecProgram" path="res://town_npc.brainexec" id="3"]
+
+[sub_resource type="CapsuleShape3D" id="Collision"]
+radius = 0.3
+height = 1.8
+
+[node name="Town" type="Node3D"]
+script = ExtResource("1")
+
+[node name="NavigationRegion3D" type="NavigationRegion3D" parent="."]
+
+[node name="Villager" type="CharacterBody3D" parent="."]
+position = Vector3(-14, 0.9, 5.5)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Villager"]
+shape = SubResource("Collision")
+
+[node name="Rig" type="Node3D" parent="Villager"]
+transform = Transform3D(0.01, 0, 0, 0, 0.01, 0, 0, 0, 0.01, 0, -0.9, 0)
+
+[node name="RigExecPlayer" type="RigExecPlayer" parent="Villager/Rig"]
+character = ExtResource("2")
+
+[node name="Brain" type="RigExecBrain" parent="."]
+program = ExtResource("3")
+player_path = NodePath("../Villager/Rig/RigExecPlayer")
+body_path = NodePath("../Villager")
+autostart = false
+autotick = false
+world_scale = 0.01

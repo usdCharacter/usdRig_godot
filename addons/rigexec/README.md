@@ -101,6 +101,48 @@ file's inputs) and current `value`.
   kernel in Godot: their points pass through, and the player warns when
   it opens such a file.
 
+## Brains (.brainexec)
+
+With `RIGEXEC_GODOT_WITH_BRAIN` on (the CMake default), the extension also
+runs usdCharBehaviors brains. A `.brainexec` file (compiled with `brainc`
+from a `BrainRoot` stage) imports as a `BrainExecProgram` resource; a
+`RigExecBrain` node ticks it at the program's tick rate and writes its rig
+bindings into a `RigExecPlayer`.
+
+- `program`: the `BrainExecProgram`. `player_path`: the `RigExecPlayer`
+  whose host inputs the brain drives. `start()` refuses a program whose
+  rig pin does not match the player's character.
+- `body_path`: a `CharacterBody3D` (moved with `move_and_slide`) or any
+  `Node3D` that the brain's `Locomotion` capsule moves. `gravity` applies
+  to a `CharacterBody3D`. Each brain tick moves the body by its velocity
+  times the tick's dt, whatever the physics rate or `Engine.time_scale`.
+- `world_scale`: engine units per brain unit. A stage authored in
+  centimetres (`metersPerUnit` 0.01) uses 0.01, so capsule speeds and
+  sensor ranges come out in metres.
+- `autotick` ticks from `_physics_process`; turn it off and call
+  `advance(delta)` (or `tick()` for one fixed step) to order input,
+  brain and physics yourself. `max_ticks_per_frame` caps catch-up.
+- `push_input(channel, value, source)` feeds an input channel
+  (`float`, `bool`, `Vector2`, `Vector3`; an event channel fires on
+  `true`). `set_source_enabled` mutes a source.
+- `get_out_channel`, `get_slot`, `get_active_state(machine)`,
+  `get_active_states()`, `get_capsule_velocity()` read the brain back;
+  `brain_event(name, phase, payload)` and `state_changed(machine, state)`
+  are signals. `get_slot` takes a slot's label (`Memory.slot:speed`) or
+  its bare name (`speed`) when one blackboard has it; a nested state
+  machine is named by its path, as in `get_active_state("Day/Well/Errand")`.
+- Sensors: `navQuery` sensors answer from the default navigation map,
+  toward the nearest node in a group named by the sensor's first filter
+  tag (corner as a `Vector3` slot, path length as a `float` slot, both
+  in brain units). `raycast` uses the physics space. Other kinds, or any
+  kind you want to answer yourself, go through `sensor_handler`, a
+  `Callable(sensor_name, kind) -> Variant` (return `null` for no result).
+
+Both brain examples live in usdCharBehaviors: `examples/ball` (a player
+controller for the tutorial rolling ball) and `examples/town` (an NPC that
+walks usdRig's biped around a town doing errands by the hour). The demo
+scenes `brain_ball.tscn` and `town.tscn` run them.
+
 ## Headless check
 
 `demo/verify.gd` evaluates `fk.rigexec` at its defaults, then sets its

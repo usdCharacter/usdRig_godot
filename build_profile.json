@@ -1,0 +1,29 @@
+{
+    "enabled_classes": [
+        "ArrayMesh",
+        "CharacterBody3D",
+        "CollisionObject3D",
+        "Engine",
+        "FileAccess",
+        "Image",
+        "ImageTexture",
+        "JSON",
+        "MeshInstance3D",
+        "NavigationServer3D",
+        "OS",
+        "WorkerThreadPool",
+        "XMLParser",
+        "Node",
+        "Node3D",
+        "PhysicsBody3D",
+        "RefCounted",
+        "Resource",
+        "SceneTree",
+        "Shader",
+        "ShaderMaterial",
+        "Skeleton3D",
+        "Viewport",
+        "Window",
+        "World3D"
+    ]
+}

@@ -1,0 +1,15 @@
+[remap]
+
+importer="rigexec.character"
+importer_version=4
+type="RigExecCharacter"
+uid="uid://dhswilludr8ne"
+path="res://.godot/imported/biped.rigexec-62070983f831907ff51fca98be657baf.res"
+
+[deps]
+
+source_file="res://biped.rigexec"
+dest_files=["res://.godot/imported/biped.rigexec-62070983f831907ff51fca98be657baf.res"]
+
+[params]
+
