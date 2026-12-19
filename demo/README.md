@@ -64,7 +64,7 @@ Format: usdRig/docs/specs/rigexec-presentation.md
 Two scenes run usdCharBehaviors brains through `RigExecBrain`. Both need the
 extension built with `RIGEXEC_GODOT_WITH_BRAIN` (see the addon README). The
 assets they play are checked in, baked at rigExec format 77 against usdRig
-590ed15 and compiled with `brainc` at usdCharBehaviors 9e66e08:
+590ed15 and compiled with `brainc` at usdCharBehaviors 08205db:
 
 - `brain_ball.tscn` (WASD or left stick to roll, E to spin, Space to hop,
   R to reset) plays `rolling_ball.rigexec` (`python demo/setup_rolling.py
